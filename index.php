@@ -312,4 +312,38 @@ switch (ENVIRONMENT)
  *
  * And away we go...
  */
+// Load an optional private environment file beside the public directory.
+// Never send a local password to a host supplied by a different deployment.
+$databaseVariables = array('INVENTORY_DB_HOST', 'INVENTORY_DB_USER', 'INVENTORY_DB_PASSWORD', 'INVENTORY_DB_NAME');
+$localEnvironment = dirname(FCPATH) . '/.' . basename(FCPATH) . '.env';
+if (is_file($localEnvironment) && !is_link($localEnvironment)
+    && is_readable($localEnvironment) && (fileperms($localEnvironment) & 0077) === 0) {
+    $allowed = array('INVENTORY_ENCRYPTION_KEY', 'INVENTORY_SMTP_PASSWORD', 'INVENTORY_SMTP_PASSWORD_2');
+    $serverDatabase = array_filter($databaseVariables, function ($name) {
+        return getenv($name) !== false;
+    });
+    if (!$serverDatabase) {
+        $allowed = array_merge($allowed, $databaseVariables);
+    }
+    foreach (file($localEnvironment, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
+        $pair = explode('=', $line, 2);
+        if (count($pair) !== 2 || !in_array($pair[0], $allowed, true) || getenv($pair[0]) !== false) {
+            continue;
+        }
+        $value = json_decode($pair[1], true);
+        if (is_string($value) && strpos($value, chr(0)) === false) {
+            putenv($pair[0] . '=' . $value);
+        }
+    }
+    unset($value, $pair, $line, $allowed, $serverDatabase);
+}
+foreach (array_merge($databaseVariables, array('INVENTORY_ENCRYPTION_KEY')) as $name) {
+    $value = getenv($name);
+    if ($value === false || ($name !== 'INVENTORY_DB_PASSWORD' && trim($value) === '')) {
+        http_response_code(503);
+        exit('Missing required environment variable: ' . $name);
+    }
+}
+unset($value, $name, $databaseVariables, $localEnvironment);
+
 require_once BASEPATH.'core/CodeIgniter.php';

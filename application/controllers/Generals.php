@@ -413,7 +413,7 @@ class generals extends MY_Controller
     {
 
 
-        $sql = $this->db->query("SELECT * FROM usr_permission WHERE GROUP_ID ='$group_id' AND MENU_ID='$id' ORDER BY PER_ID asc LIMIT 1");
+        $sql = $this->db->query("SELECT * FROM usr_permission WHERE GROUP_ID = ? AND MENU_ID = ? ORDER BY PER_ID asc LIMIT 1", array($group_id, $id));
         $r_sql = $sql->result();
 
         return $r_sql;
@@ -422,7 +422,7 @@ class generals extends MY_Controller
     public function fetch_child($parentid)
     {
 
-        $sql = $this->db->query("SELECT * FROM usr_menu WHERE MENU_ID='$parentid' ORDER BY ASC");
+        $sql = $this->db->query("SELECT * FROM usr_menu WHERE MENU_ID = ? ORDER BY MENU_ID ASC", array($parentid));
 
         return $sql;
     }
@@ -535,9 +535,34 @@ class generals extends MY_Controller
     }
 
     /*===== DEFAULT BACKUP VIEW ======*/
+    private function backupDirectory()
+    {
+        // Keep database dumps outside the application's public directory.
+        $directory = dirname(FCPATH) . '/' . basename(FCPATH) . '-backups';
+        if (is_link($directory)) {
+            show_error('Invalid backup directory.', 500);
+        }
+        return $directory;
+    }
+
+    private function validBackupName($name)
+    {
+        return is_string($name) && preg_match('/\Abackup-on-\d{4}(?:-\d{2}){5}\.sql\z/', $name);
+    }
+
     public function backup()
     {
-        $data['bkups'] = directory_map('./backups/', 1);
+        if ((string) $this->session->userdata('group_id') !== '1') {
+            show_error('Access denied', 403);
+        }
+        $directory = $this->backupDirectory();
+        $data['bkups'] = array();
+        foreach (is_dir($directory) ? scandir($directory) : array() as $name) {
+            $path = $directory . '/' . $name;
+            if ($this->validBackupName($name) && !is_link($path) && is_file($path)) {
+                $data['bkups'][$name] = filemtime($path);
+            }
+        }
         $data['pageTitle'] = 'Backup Database';
         $this->header('Backups');
         $this->load->view("generals/backups", $data);
@@ -547,6 +572,9 @@ class generals extends MY_Controller
     /*===== CREATE BACKUP =====*/
     public function create_backup()
     {
+        if ((string) $this->session->userdata('group_id') !== '1') {
+            show_error('Access denied', 403);
+        }
         $result = $this->db->query("SHOW TABLE STATUS")->result();
         $tableinfo = array();
         $totalsize = 0;
@@ -567,6 +595,9 @@ class generals extends MY_Controller
     /*===== CREATE BACKUP BUTTON ACTION =====*/
     public function create_backup_action()
     {
+        if ((string) $this->session->userdata('group_id') !== '1') {
+            show_error('Access denied', 403);
+        }
         $getbackup = $this->input->post('getbackup');
         if (!empty($getbackup)) {
             $tables = $this->input->post('dbtables');
@@ -579,8 +610,11 @@ class generals extends MY_Controller
     } //-- End of Function create_backup_action()
 
     /*===== GET BACKUP FILE AND SEND SUCCESS MESSAGE ======*/
-    public function getBackup($tables)
+    private function getBackup($tables)
     {
+        if (!is_array($tables) || !$tables || array_filter($tables, 'is_string') !== $tables || array_diff($tables, $this->db->list_tables())) {
+            show_error('Invalid backup selection.', 400);
+        }
         $this->load->dbutil();
         $prefs = array(
             'tables' => $tables,
@@ -589,17 +623,32 @@ class generals extends MY_Controller
         );
         $backup = $this->dbutil->backup($prefs);
         $db_name = 'backup-on-' . date("Y-m-d-H-i-s") . '.sql';
-        $save = 'backups/' . $db_name;
         $this->load->helper('file');
-        write_file($save, $backup);
-        $redirect_link = base_url('Generals/backup');
+        $directory = $this->backupDirectory();
+        if (!is_dir($directory) && !mkdir($directory, 0700) && !is_dir($directory)) {
+            show_error('Backup directory unavailable.', 500);
+        }
+        if (!$backup || !write_file($directory . '/' . $db_name, $backup, 'xb')) {
+            show_error('Backup creation failed.', 500);
+        }
+        $redirect_link = site_url('Generals/backup');
         echo json_encode(array("msg_type" => "success", "message" => "Backup Created Successfully", 'redirect_link' => $redirect_link));
     } //-- End of Function getBackup()
     /*===== DOWNLOAD BACKUP FILE OF YOUR DATABASE ======*/
     function download()
     {
+        if ((string) $this->session->userdata('group_id') !== '1') {
+            show_error('Access denied', 403);
+        }
         $file = $this->input->get('backup');
-        $sql = file_get_contents('backups/' . $file);
+        if (!$this->validBackupName($file)) {
+            show_404();
+        }
+        $path = $this->backupDirectory() . '/' . $file;
+        if (is_link($path) || !is_file($path) || !is_readable($path)) {
+            show_404();
+        }
+        $sql = file_get_contents($path);
         $this->load->helper('download');
         force_download($file, $sql);
     } //-- End of Function download()

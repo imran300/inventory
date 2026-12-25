@@ -22,6 +22,18 @@ class MY_Controller extends CI_Controller
         parent::__construct();
 
         $this->load->database();
+        // A reset, suspension or group change invalidates existing sessions.
+        $userId = $this->session->userdata('user_id');
+        if ($userId) {
+            $account = $this->db->select('U_PASSWORD, GROUP_ID')
+                ->get_where('usr_user', array('USER_ID' => $userId, 'IS_ACTIVE' => 1))->row();
+            if (!$account || (string) $account->GROUP_ID !== (string) $this->session->userdata('group_id')
+                || !hash_equals(hash('sha256', $account->U_PASSWORD), (string) $this->session->userdata('password_version'))) {
+                $this->session->sess_destroy();
+                $this->load->helper('url');
+                redirect('Users/login');
+            }
+        }
         //Load Models.............
         $this->load->model('Menus');
         $this->load->model('General');
@@ -61,7 +73,6 @@ class MY_Controller extends CI_Controller
     //main dashboard (Main COntent)
     public function main_content()
     {
-        $month = date('m');
         $today = date('Y-m-d');
 
         $data['total_users'] = $this->General->count_all('usr_user');
@@ -72,7 +83,6 @@ class MY_Controller extends CI_Controller
         $data['today_invoices'] = $this->Main_model->today_invoices();
         $data['thisMonth_invoices'] = $this->Main_model->thisMonth_invoices();
         $data['today_sales'] = $this->Main_model->daily_dash_board_sales($today);
-        $data['month_sales'] = $this->Main_model->daily_dash_board_sales($month);
         $data['due_amounts'] = $this->Main_model->recent_purchases();
         $data["daily_st"] = $this->Main_model->get_daily_stock();
         $data['topsales'] = $this->Main_model->topsales();

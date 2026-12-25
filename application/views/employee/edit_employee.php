@@ -33,24 +33,24 @@
                 <?php $attributes = array('class' => 'form-horizontal group-border hover-stripped', 'method' => 'post');
                 echo form_open_multipart('employees/update_employee', $attributes); ?>
 
-                <input type="hidden" name="emp_id" value="<?php echo $this->uri->segment(3); ?>">
+                <input type="hidden" name="emp_id" value="<?= (int) $record->EMP_ID ?>">
                 <div class="form-group">
                     <div class="col-sm-6"><label>EMP NAME</label><input class="form-control" name="emp_name"
                                                                         autofocus="" type="text"
-                                                                        value="<?= $record->EMP_NAME; ?>"></div>
+                                                                        value="<?= html_escape($record->EMP_NAME) ?>"></div>
                     <div class="col-sm-6"><label>EMAIL</label><input class="form-control" name="emp_email" type="text"
-                                                                     value="<?= $record->EMP_EMAIL; ?>">
+                                                                     value="<?= html_escape($record->EMP_EMAIL) ?>">
                     </div>
                 </div>
                 <div class="form-group">
                     <div class="col-sm-6"><label>CURRENT ADDRESS</label><input class="form-control"
                                                                                name="caddress" type="text"
-                                                                               value="<?= $record->EMP_ADDRESS; ?>">
+                                                                               value="<?= html_escape($record->EMP_ADDRESS) ?>">
                     </div>
                     <div class="col-sm-6"><label>GENDER</label>
                         <select name="emp_gender" class='form-control' id='emp_gender'>
                             <option
-                                value="<?php echo $record->EMP_GENDER; ?>"><?php echo $record->EMP_GENDER; ?></option>
+                                value="<?= html_escape($record->EMP_GENDER) ?>"><?= html_escape($record->EMP_GENDER) ?></option>
                             <option value="MALE">MALE</option>
                             <option value="FEMALE">FE-MALE</option>
                         </select>
@@ -59,9 +59,9 @@
                 <div class="form-group">
                     <div class="col-sm-6"><label>CONTACT NO</label><input class="form-control" name="emp_phone"
                                                                           type="text"
-                                                                          value="<?= $record->EMP_PHONE; ?>"></div>
+                                                                          value="<?= html_escape($record->EMP_PHONE) ?>"></div>
                     <div class="col-sm-6"><label>MOBILE NO</label><input class="form-control" name="emp_cell"
-                                                                         type="text" value="<?= $record->EMP_CELL; ?>">
+                                                                         type="text" value="<?= html_escape($record->EMP_CELL) ?>">
                     </div>
                 </div>
                 <div class="form-group">
@@ -78,7 +78,7 @@
 
                 </div>
 
-                <?php form_close(); ?>
+                <?= form_close(); ?>
 
             </div>
         </section>

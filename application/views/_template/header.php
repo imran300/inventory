@@ -82,10 +82,10 @@
                             <!-- Menu Footer-->
                             <li class="user-footer">
                                 <div class="pull-left">
-                                    <a href="<?=base_url('users/change_password')?>" class="btn btn-default btn-flat">Change Password</a>
+                                    <a href="<?=site_url('users/change_password')?>" class="btn btn-default btn-flat">Change Password</a>
                                 </div>
                                 <div class="pull-right">
-                                    <a href="<?=base_url('users/logout')?>" class="btn btn-default btn-flat">Sign out</a>
+                                    <a href="<?=site_url('users/logout')?>" class="btn btn-default btn-flat">Sign out</a>
                                 </div>
                             </li>
                         </ul>

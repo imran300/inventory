@@ -1,6 +1,6 @@
 <div class="row">
 	<div class="col-sm-12">
-		<form method="POST" action="" id="backup">
+		<?= form_open('Generals/create_backup_action', array('id' => 'backup')) ?>
 		<section class="panel">
 			<header class="panel-heading">
 				<button type="submit" title="Create Backup"
@@ -30,10 +30,10 @@
 					<?php foreach ($dbtables['all'] as $t): ?>
 						<tr>
 							<td>
-								<input type="checkbox" class="icheckbox_flat-green checkboxcls"
-									   name="dbtables[]" value="<?php echo $t->name; ?>" checked>
+								<input type="checkbox" class="checkboxcls"
+									   name="dbtables[]" value="<?php echo html_escape($t->name); ?>" checked>
 							</td>
-							<td><?php echo $t->name; ?></td>
+							<td><?php echo html_escape($t->name); ?></td>
 							<td><?php echo $t->rows; ?></td>
 							<td><?php echo $t->size; ?></td>
 						</tr>
@@ -49,47 +49,30 @@
 					</tfoot>
 				</table>
 				<input type="hidden" name="getbackup" value="1"/>
-				<input type=""
 			</div>
 		</section>
-		</form>
+		<?= form_close() ?>
 
 	</div>
 </div>
 
 <script type="text/javascript">
-	var cb, optionSet1;
-
-	$(function () {
-		var checkAll = $('input.all');
-		var checkboxes = $('input.checkboxcls');
-
-		$('input').iCheck({
-			checkboxClass: "icheckbox_flat-green",
-		});
-
-		checkAll.on('ifChecked ifUnchecked', function (event) {
-			if (event.type == 'ifChecked') {
-				checkboxes.iCheck('check');
-			} else {
-				checkboxes.iCheck('uncheck');
-			}
-		});
-
-		checkboxes.on('ifChanged', function (event) {
-			if (checkboxes.filter(':checked').length == checkboxes.length) {
-				checkAll.prop('checked', 'checked');
-			} else {
-				checkAll.removeProp('checked');
-			}
-			checkAll.iCheck('update');
-		});
-	});
-
-	$(".radio").iCheck({
-		checkboxClass: "icheckbox_flat-green",
-		radioClass: "iradio_square-grey"
-	});
+    const selectAll = document.getElementById('select_all');
+    const tables = document.querySelectorAll('#backup .checkboxcls');
+    function updateSelection() {
+        const selected = document.querySelectorAll('#backup .checkboxcls:checked').length;
+        selectAll.checked = selected === tables.length;
+        selectAll.indeterminate = selected > 0 && selected < tables.length;
+    }
+    selectAll.addEventListener('change', function () {
+        tables.forEach(function (table) {
+            table.checked = selectAll.checked;
+        });
+    });
+    tables.forEach(function (table) {
+        table.addEventListener('change', updateSelection);
+    });
+    updateSelection();
 </script>
 
 <script type="text/javascript">
@@ -99,7 +82,7 @@
 		toastr.info("Please wait request processing...");
 		var fd = new FormData(this);
 		$.ajax({
-			url: '<?php echo base_url("Generals/create_backup_action") ?>',
+			url: '<?php echo site_url("Generals/create_backup_action") ?>',
 			data: fd,
 			type: "POST",
 			contentType: false,

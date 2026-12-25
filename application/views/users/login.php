@@ -68,12 +68,11 @@
                 </div>
                 <!-- /.col -->
             </div>
-            <?php form_close(); ?>
+            <?= form_close(); ?>
 
 
             <a href="<?= base_url('users/register') ?>" class="text-center">Register a new membership</a>
             <hr>
-            <p><strong>Username:</strong> superadmin | <strong>Password:</strong> admin</p>
         </div>
         <!-- /.login-box-body -->
     </div>
