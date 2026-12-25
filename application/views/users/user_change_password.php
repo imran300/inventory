@@ -14,19 +14,19 @@
                 <!-- /.box-header -->
                 <!-- form start -->
                     <?php $attributes = array('class' => 'email', 'id' => 'myform','method'=>'post');
-                    echo form_open('index.php/users/changePasswordByUser', $attributes);?>
+                    echo form_open('users/changePasswordByUser', $attributes);?>
                 <div class="box-body">
                         <div class="form-group">
-                            <label for="exampleInputEmail1">Old Password</label>
-                            <input type="password" name="old_pass" id="bps_name" class="form-control input-large">
+                            <label for="old_pass">Old Password</label>
+                            <input type="password" name="old_pass" id="old_pass" required autocomplete="current-password" class="form-control input-large">
                         </div>
                         <div class="form-group">
-                            <label for="exampleInputPassword1">New Password</label>
-                            <input type="password" name="new_pass" id="bps_name" class="form-control input-large">
+                            <label for="new_pass">New Password</label>
+                            <input type="password" name="new_pass" id="new_pass" required autocomplete="new-password" class="form-control input-large">
                         </div>
                         <div class="form-group">
-                            <label for="exampleInputPassword1">Confirm New Password</label>
-                            <input type="password" name="new_pass2" id="bps_name" class="form-control input-large">
+                            <label for="new_pass2">Confirm New Password</label>
+                            <input type="password" name="new_pass2" id="new_pass2" required autocomplete="new-password" class="form-control input-large">
                         </div>
                     </div>
                     <!-- /.box-body -->
@@ -34,7 +34,7 @@
                     <div class="box-footer">
                         <button type="submit" class="btn btn-primary">Submit</button>
                     </div>
-               <?php form_close();?>
+               <?= form_close();?>
             </div>
             <!-- /.box -->
 

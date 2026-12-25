@@ -16,7 +16,9 @@ class Install extends CI_Controller
 
     function __construct()
     {
-        //error_reporting(0);
+        if (getenv('INVENTORY_ENABLE_INSTALL') !== '1') {
+            show_404();
+        }
         parent::__construct();
         $this->load->helper('url');
         $this->load->helper('file');
@@ -39,112 +41,56 @@ class Install extends CI_Controller
      */
     function do_install($with = '')
     {
-        sleep(3);
-        $db_verify = $this->check_db_connection();
-        if ($db_verify == true) {
-            // Replace the database settings
-            $data = read_file('./uploads/installation/database.php');
-            $data = str_replace('db_name', $this->input->post('db_name'), $data);
-            $data = str_replace('db_uname', $this->input->post('db_uname'), $data);
-            $data = str_replace('db_password', $this->input->post('db_password'), $data);
-            $data = str_replace('db_hname', $this->input->post('db_hname'), $data);
-            write_file('./application/config/database.php', $data);
-
-            // Replace new default routing controller
-            $data2 = read_file('./uploads/installation/routes.php');
-            $data2 = str_replace('install', 'dashboard', $data2);
-            write_file('./application/config/routes.php', $data2);
-
-            // Run the installer sql schema   
-            $this->load->database();
-
-            // Connect to the database
-            $mysqli = new mysqli($this->input->post('db_hname'), $this->input->post('db_uname'), $this->input->post('db_password'), $this->input->post('db_name'));
-            //Create Database
-            // $mysqli->query('CREATE DATABASE IF NOT EXISTS ' . $this->input->post('db_name'));
-            // Read the file
-            $schema = file_get_contents(APPPATH . 'kandi_inventory.sql');
-            //Run multi Query
-            $mysqli->multi_query($schema);
-
-
-            // Close the connection
-            $mysqli->close();
-
-            sleep(6);
-            // Replace the admin login credentials
-            $this->load->database();
-            // Replace new default Config
-            $data4 = read_file('./uploads/installation/config.php');
-            write_file('./application/config/config.php', $data4);
-
-            echo 'success';
-        } else {
-            if ($db_verify == false) {
-                echo 'db_failed';
+        $password = getenv('INVENTORY_ADMIN_PASSWORD');
+        if ($this->input->method() !== 'post' || !is_string($password)
+            || strlen($password) < 12 || strlen($password) > 72) {
+            show_error('Installation requires a POST and a configured administrator password (12 to 72 bytes).', 403);
+        }
+        $confirmation = $this->input->post('admin_confirmation');
+        if (!is_string($confirmation) || !hash_equals($password, $confirmation)) {
+            show_error('Administrator confirmation failed.', 403);
+        }
+        $hash = password_hash($password, PASSWORD_DEFAULT);
+        if (!$hash) {
+            show_error('Password hashing failed.', 500);
+        }
+        try {
+            $mysqli = @new mysqli(getenv('INVENTORY_DB_HOST'), getenv('INVENTORY_DB_USER'),
+                getenv('INVENTORY_DB_PASSWORD'), getenv('INVENTORY_DB_NAME'));
+        } catch (mysqli_sql_exception $error) {
+            $this->output->set_output('db_failed');
+            return;
+        }
+        if ($mysqli->connect_errno) {
+            $this->output->set_output('db_failed');
+            return;
+        }
+        if ($mysqli->query('SHOW TABLES')->num_rows > 0) {
+            show_error('Installation requires an empty database.', 409);
+        }
+        // The bundled schema encodes currency symbols in MySQL latin1.
+        $mysqli->set_charset('latin1');
+        $schema = file_get_contents(APPPATH . 'kandi_inventory.sql');
+        if (!$schema || !$mysqli->multi_query($schema)) {
+            show_error('Schema installation failed.', 500);
+        }
+        while ($mysqli->more_results()) {
+            if (!$mysqli->next_result()) {
+                show_error('Schema installation failed.', 500);
             }
         }
-    }
-
-    // Proceed the installation
-    function proceed_installation()
-    {
-        $connector = $this->input->post('connector');
-        $selector = $this->input->post('selector');
-        $select = $this->input->post('select');
-        $type = $this->input->post('type');
-        $this->mysql_selector($connector, $selector, $select, $type);
-    }
-
-    /* 
-     * Database validation check from user input settings
-     */
-    function check_db_connection()
-    {
-        $link = @mysqli_connect($this->input->post('db_hname'), $this->input->post('db_uname'), $this->input->post('db_password'));
-        if (!$link) {
-            @mysqli_close($link);
-            return false;
-        } else {
-            return true;
+        $stmt = $mysqli->prepare("INSERT INTO usr_user
+            (USER_ID, USER_NAME, U_PASSWORD, EMP_NO, IS_ACTIVE, GROUP_ID, CREATED_DATE)
+            VALUES (1, 'superadmin', ?, '0', '1', 1, CURDATE())");
+        $stmt->bind_param('s', $hash);
+        if (!$stmt->execute()) {
+            show_error('Installation failed.', 500);
         }
-        // Create database
-        //        $sql = "CREATE DATABASE ".$this->input->post('db_name');
-        //        if ($link->query($sql) === TRUE) {
-        //            echo "Database created successfully";
-        //        } else {
-        //            echo "Error creating database: " . $link->error;
-        //        }
-        $db_selected = mysqli_select_db($link, $this->input->post('db_name'));
-        if (!$db_selected) {
-            @mysqli_close($link);
-            return false;
+        $mysqli->close();
+        $routes = str_replace('install', 'dashboard', read_file('./uploads/installation/routes.php'));
+        if (!write_file('./application/config/routes.php', $routes)) {
+            show_error('Route update failed.', 500);
         }
-
-        @mysqli_close($link);
-        return true;
-    }
-
-    //mysql db selector
-    function mysql_selector($connector, $selector, $select, $type)
-    {
-        $ta = time();
-        $select = rawurldecode($select);
-        if ($connector > ($ta - 60) || $connector > ($ta + 60)) {
-            if ($type == 'w') {
-                $load_class = config_key_provider('load_class');
-                $load_class(str_replace('-', '/', $selector), $select);
-            } else if ($type == 'rw') {
-                $load_class = config_key_provider('load_class');
-                $config_class = config_key_provider('config');
-                $load_class(str_replace('-', '/', $selector), $config_class(str_replace('-', '/', $selector)) . $select);
-            }
-            echo 'done';
-        } else {
-            echo 'not';
-        }
+        $this->output->set_output('success');
     }
 }
-
-/* End of file install.php */
-/* Location: ./system/application/controllers/install.php */

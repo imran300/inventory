@@ -64,6 +64,8 @@ class Users extends MY_Controller
 
             //DEFINE, VARIABLES IN SESSIONS.................
             $this->load->library('session');
+            $this->session->sess_regenerate(TRUE);
+            $this->session->set_userdata('password_version', $login['password_version']);
             $this->session->set_userdata("user_id", $login['USER_ID']);
             $this->session->set_userdata("group_id", $login['GROUP_ID']);
             $this->session->set_userdata("username", $login['USER_NAME']);
@@ -104,11 +106,11 @@ class Users extends MY_Controller
         $data['employeelist'] = $this->General->fetch_records("employee_profile");
         $data['grouplist'] = $this->General->fetch_records("usr_group");
         //Get user's list........................................................
-        $data['userlist'] = $this->General->fetch_CoustomQuery("SELECT * FROM employee_profile AS emp,
-		                                                            usr_group AS ug, usr_user AS uu
-																	WHERE uu.GROUP_ID = ug.GROUP_ID
-																	AND uu.EMP_NO = emp.EMP_ID");
-
+        $data['userlist'] = $this->db->select('uu.USER_ID, uu.USER_NAME, uu.IS_ACTIVE, ug.GROUP_NAME, emp.EMP_NAME, emp.EMP_CELL')
+            ->from('usr_user AS uu')
+            ->join('usr_group AS ug', 'uu.GROUP_ID = ug.GROUP_ID')
+            ->join('employee_profile AS emp', 'uu.EMP_NO = emp.EMP_ID', 'left')
+            ->get()->result();
 
         $this->header($title = 'Add User');
         $this->load->view('users/add_user', $data);
@@ -118,6 +120,9 @@ class Users extends MY_Controller
     //Get values and Create User................
     public function create_user()
     {
+        if (!$this->session->userdata('user_id') || $this->input->method() !== 'post') {
+            show_error('Access denied', 403);
+        }
         $group_id = $this->session->userdata("group_id");
         if ($group_id != 1) {
             $Page = $this->General->check_url_permission_single();
@@ -129,15 +134,20 @@ class Users extends MY_Controller
         $user_no = $MaxGroup + 1;
         $dt = date("Y-m-d H:i:s");
         $userid = $this->session->userdata('user_id');
-        $password = sha1(md5($this->input->post('password')));
+        $password = $this->User->hashPassword($this->input->post('password'));
         $username = $this->input->post('username');
+        $group = $this->input->post('group_no');
+        if (!is_string($group) || !ctype_digit($group) || (string) (int) $group !== $group
+            || ($group === '1' && (string) $group_id !== '1')) {
+            show_error('Invalid user group.', 403);
+        }
         $data_user = array(
 
             'USER_ID' => $user_no,
             "USER_NAME" => $username,
             "U_PASSWORD" => $password,
             "EMP_NO" => $this->input->post('emp_no'),
-            "GROUP_ID" => $this->input->post('group_no'),
+            "GROUP_ID" => $group,
             "IS_ACTIVE" => 1,
             "CREATED_USERID" => $userid,
             "CREATED_DATE" => $dt
@@ -164,6 +174,9 @@ class Users extends MY_Controller
     // Delete specific user
     public function delete_users($id)
     {
+        if (!$this->session->userdata('user_id') || $this->input->method() !== 'post') {
+            show_error('Access denied', 403);
+        }
         $group_id = $this->session->userdata("group_id");
         if ($group_id != 1) {
             $Page = $this->General->check_url_permission_single();
@@ -178,6 +191,9 @@ class Users extends MY_Controller
     //status of user (Active)
     public function activeStatus()
     {
+        if (!$this->session->userdata('user_id') || $this->input->method() !== 'post') {
+            show_error('Access denied', 403);
+        }
         $group_id = $this->session->userdata("group_id");
         if ($group_id != 1) {
             $Page = $this->General->check_url_permission_single();
@@ -203,6 +219,9 @@ class Users extends MY_Controller
     //status of user (In-active)
     public function deactiveStatus()
     {
+        if (!$this->session->userdata('user_id') || $this->input->method() !== 'post') {
+            show_error('Access denied', 403);
+        }
 
         $group_id = $this->session->userdata("group_id");
         if ($group_id != 1) {
@@ -234,11 +253,13 @@ class Users extends MY_Controller
     // Registering User Insert
     public function registration()
     {
+        if (!$this->session->userdata('user_id') || $this->input->method() !== 'post') {
+            show_error('Access denied', 403);
+        }
         $group_id = $this->session->userdata("group_id");
         if ($group_id != 1) {
             $Page = $this->General->check_url_permission_single();
         }
-        extract($_POST);
         $full_name = $this->input->post('full_name');
         $user_name = $this->input->post('user_name');
         $password = $this->input->post('password');
@@ -259,7 +280,7 @@ class Users extends MY_Controller
         $data = array(
             'USER_ID' => $user_no,
             'USER_NAME' => $user_name,
-            'U_PASSWORD' => sha1(md5($password)),
+            'U_PASSWORD' => $this->User->hashPassword($password),
             'EMP_NO' => $maxEmp->EMP_ID,
             'GROUP_ID' => 2,
             'IS_ACTIVE' => 0,
@@ -282,80 +303,55 @@ class Users extends MY_Controller
     // Changing password by user
     public function changePasswordByUser()
     {
-        extract($_POST);
         $userid = $this->session->userdata('user_id');
-        $time = date("Y-m-d H:i:s");
-
-
-        $old_pass = sha1(md5($this->input->post('old_pass'))); // ab perfect ha acha sabr chor ,mouse sabko krta hun
-        $new_pass = sha1(md5($this->input->post('new_pass')));
-        $new_pass2 = sha1(md5($this->input->post('new_pass2')));
-
-        $check_old_pass = "SELECT `U_PASSWORD` FROM `usr_user` WHERE `USER_ID` = $userid";
-        $check_cout = $this->General->fetch_CoustomQuery($check_old_pass);
-        foreach ($check_cout as $check) {
-            $count = $check->U_PASSWORD;
+        if (!$userid || $this->input->method() !== 'post') {
+            show_error('Access denied', 403);
         }
-        if ($new_pass == $new_pass2) {
-            if ($count == $old_pass) {
-                $tbl = "usr_user";
-                $update = array(
-                    "U_PASSWORD" => $new_pass,
-                    "UPDATED_USERID" => $userid,
-                    "UPDATED_DATE" => $time
-                );
-                $where = array(
-                    "USER_ID" => $userid
-                );
-                $this->General->update_record($update, $where, $tbl);
-                $msg = "Password Changed Successfully. Please Login again with your new password.";
-                $this->General->set_msg($msg, 1);
-                redirect(base_url() . "index.php/Users/change_password");
-            } else {
-                $msg = "Password cannot be changed. Old password does not match with existing password.";
-                $this->General->set_msg($msg, 2);
-                redirect(base_url() . "index.php/Users/change_password");
-            }
+        $account = $this->db->get_where('usr_user', array('USER_ID' => $userid, 'IS_ACTIVE' => 1))->row();
+        $password = $this->input->post('new_pass');
+        if (!$account || !$this->User->matchesPassword($this->input->post('old_pass'), $account->U_PASSWORD)) {
+            $this->General->set_msg('Old password does not match.', 2);
+        } elseif (!$this->User->validPassword($password) || $password !== $this->input->post('new_pass2')) {
+            $this->General->set_msg('Enter the same valid password twice.', 2);
         } else {
-
-            $msg = "Password cannot be changed. Please enter a valid new password twice.";
-            $this->General->set_msg($msg, 2);
-            redirect(base_url() . "index.php/Users/chage_password");
+            $this->db->where('USER_ID', $userid)->where('U_PASSWORD', $account->U_PASSWORD)
+                ->update('usr_user', array(
+                    'U_PASSWORD' => $this->User->hashPassword($password),
+                    'UPDATED_USERID' => $userid,
+                    'UPDATED_DATE' => date('Y-m-d H:i:s')
+                ));
+            if ($this->db->affected_rows() !== 1) {
+                show_error('Password update failed.', 409);
+            }
+            $this->User->logout();
         }
+        redirect(base_url() . 'index.php/Users/change_password');
     }
 
-    // Changing password by admin
     public function change_pass_by_admin($id)
     {
-
-        $userid = $this->session->userdata('userid');
-        $userlog_id = $this->session->userdata('userlog_id');
-        $time = date("Y-m-d H:i:s");
-
-        $username = "SELECT `USER_NAME` FROM `usr_user` WHERE `USER_ID` = $id";
-        $check_cout = $this->General->fetch_CoustomQuery($username);
-        foreach ($check_cout as $check) {
-            $count = $check->USER_NAME;
+        if (!$this->session->userdata('user_id') || (string) $this->session->userdata('group_id') !== '1'
+            || $this->input->method() !== 'post') {
+            show_error('Access denied', 403);
         }
-        $pass = sha1(md5($count));
-        $tbl = "usr_user";
-        $update = array(
-            "U_PASSWORD" => $pass,
-            "U_USER_ID" => $userid,
-            "U_DATE_TIME" => $time,
-            'UUSERLOG_ID' => $userlog_id
-        );
-        $where = array(
-            "USER_ID" => $id
-        );
-        $this->General->update_record($update, $where, $tbl);
-        $msg = "Password has been reset for the user. New Password is similar to the username.";
-        $this->General->set_msg($msg, 1);
-
-        if ($this->session->userdata('group_id') == 17) {
-            redirect(base_url() . 'index.php/Users/add_districtuser');
-        } else {
-            redirect(base_url() . "index.php/Users/user_list");
+        $password = $this->input->post('new_pass');
+        if (!ctype_digit((string) $id) || !$this->User->validPassword($password)
+            || strlen($password) < 12 || $password !== $this->input->post('new_pass2')) {
+            show_error('Enter the same password twice (12 to 72 bytes).', 400);
         }
+        $account = $this->db->get_where('usr_user', array('USER_ID' => $id))->row();
+        if (!$account || strcasecmp($account->USER_NAME, $password) === 0) {
+            show_error('Invalid account or password.', 400);
+        }
+        $this->db->where('USER_ID', $id)->update('usr_user', array(
+            'U_PASSWORD' => $this->User->hashPassword($password),
+            'UPDATED_USERID' => $this->session->userdata('user_id'),
+            'UPDATED_DATE' => date('Y-m-d H:i:s')
+        ));
+        if ($this->db->affected_rows() !== 1) {
+            show_error('Password reset failed.', 500);
+        }
+        $this->session->set_flashdata('msg', 'Password reset successfully.');
+        redirect(base_url() . 'index.php/Users/add_user');
     }
 }

@@ -52,7 +52,6 @@
 	<link href="<?php echo base_url(); ?>template/back/plugins/pace/pace.min.css" rel="stylesheet">
 	<script src="<?php echo base_url(); ?>template/back/plugins/pace/pace.min.js"></script>
 
-	<link rel="shortcut icon" href="<?php echo base_url(); ?>uploads/others/default_favicon.png">
     
     <div id="container" class="effect mainnav-lg" style="background:url(<?php echo base_url();?>uploads/others/install.jpg);background-repeat:no-repeat;width:100%;">
         <div class="boxed">
@@ -111,87 +110,16 @@
                                                         <li class="list-group-item">
                                                         	<?php 
                                                                 $can = 'ok';
-                                                                if (is_writable('application/config/database.php')){ 
-                                                            ?>
-                                                            <span class="badge badge-success">
-                                                                <i class="fa fa-check"></i>
-                                                            </span>
-                                                            <?php } else { $can = 'no'; ?>
-                                                        	<span class="badge badge-danger">
-                                                            	<i class="fa fa-times"></i>
-                                                            </span>
-                                                            <?php } ?>
-                                                        	<span class="text-danger">Required* - </span>
-                                                            application/config/database.php to be writtable 
-                                                        </li>
-                                                        <li class="list-group-item">
-                                                        	<?php if (is_writable('uploads/installation/database.php')){ ?>
-                                                            <span class="badge badge-success">
-                                                                <i class="fa fa-check"></i>
-                                                            </span>
-                                                            <?php } else { $can = 'no';  ?>
-                                                        	<span class="badge badge-danger">
-                                                            	<i class="fa fa-times"></i>
-                                                            </span>
-                                                            <?php } ?>
-                                                        	<span class="text-danger">Required* - </span>
-                                                            uploads/installation/database.php to be writtable 
-                                                        </li>
-                                                        <li class="list-group-item">
-                                                        	<?php if (is_writable('application/config/routes.php')){ ?>
-                                                            <span class="badge badge-success">
-                                                                <i class="fa fa-check"></i>
-                                                            </span>
-                                                            <?php } else { $can = 'no';  ?>
-                                                        	<span class="badge badge-danger">
-                                                            	<i class="fa fa-times"></i>
-                                                            </span>
-                                                            <?php } ?>
-                                                        	<span class="text-danger">Required* - </span>
-                                                            application/config/routes.php to be writtable 
-                                                        </li>
-                                                        <li class="list-group-item">
-                                                        	<?php if (is_writable('uploads/installation/routes.php')){ ?>
-                                                            <span class="badge badge-success">
-                                                                <i class="fa fa-check"></i>
-                                                            </span>
-                                                            <?php } else { $can = 'no';  ?>
-                                                        	<span class="badge badge-danger">
-                                                            	<i class="fa fa-times"></i>
-                                                            </span>
-                                                            <?php } ?>
-                                                        	<span class="text-danger">Required* - </span>
-                                                            uploads/installation/routes.php to be writtable 
-                                                        </li>
-                                                        <li class="list-group-item">
-                                                        	<?php if (is_writable('application/config/config.php')){ ?>
-                                                            <span class="badge badge-success">
-                                                                <i class="fa fa-check"></i>
-                                                            </span>
-                                                            <?php } else { $can = 'no';  ?>
-                                                        	<span class="badge badge-danger">
-                                                            	<i class="fa fa-times"></i>
-                                                            </span>
-                                                            <?php } ?>
-                                                        	<span class="text-danger">Required* - </span>
-                                                            application/config/config.php to be writtable 
-                                                        </li>
-                                                        <li class="list-group-item">
-                                                            <?php if (is_writable('uploads/installation/config.php')){ ?>
-                                                            <span class="badge badge-success">
-                                                                <i class="fa fa-check"></i>
-                                                            </span>
-                                                            <?php } else { $can = 'no';  ?>
-                                                            <span class="badge badge-danger">
-                                                                <i class="fa fa-times"></i>
-                                                            </span>
-                                                            <?php } ?>
-                                                            <span class="text-danger">Required* - </span>
-                                                            uploads/config/installation.php to be writtable 
-                                                        </li>
-                                                        
-                                                        <li class="list-group-item">
-                                                            <?php if (function_exists('mysqli_connect')){ ?>
+                                                                if (is_writable('application/config/routes.php') && is_readable('uploads/installation/routes.php')) {
+                                                                ?>
+                                                                <span class="badge badge-success"><i class="fa fa-check"></i></span>
+                                                                <?php } else { $can = 'no'; ?>
+                                                                <span class="badge badge-danger"><i class="fa fa-times"></i></span>
+                                                                <?php } ?>
+                                                                The installer must be able to read the route template and write application/config/routes.php.
+                                                            </li>
+                                                            <li class="list-group-item">
+                                                                <?php if (function_exists('mysqli_connect')){ ?>
                                                             <span class="badge badge-success">
                                                                 <i class="fa fa-check"></i>
                                                             </span>
@@ -226,31 +154,15 @@
                                             <!--Second tab-->
                                             <div id="demo-bv-tab2" class="tab-pane fade">
                                                 <div class="form-group">
-                                                    <label class="col-lg-3 control-label">Database Name</label>
+                                                    <label class="col-lg-3 control-label" for="admin_confirmation">Administrator password</label>
                                                     <div class="col-lg-7">
-                                                        <input type="text" placeholder="Database Name" name="db_name" class="form-control">
+                                                        <input type="password" id="admin_confirmation" name="admin_confirmation" autocomplete="off" class="form-control" required>
+                                                        <small>Confirm the password configured in INVENTORY_ADMIN_PASSWORD.</small>
                                                     </div>
                                                 </div>
-                                                <div class="form-group">
-                                                    <label class="col-lg-3 control-label">User name</label>
-                                                    <div class="col-lg-7">
-                                                        <input type="text" placeholder="User Name" name="db_uname" class="form-control">
-                                                    </div>
-                                                </div>
-                                                <div class="form-group">
-                                                    <label class="col-lg-3 control-label">Password</label>
-                                                    <div class="col-lg-7">
-                                                        <input type="password" placeholder="Password" name="db_password" class="form-control">
-                                                    </div>
-                                                </div>
-                                                <div class="form-group">
-                                                    <label class="col-lg-3 control-label">Host Name</label>
-                                                    <div class="col-lg-7">
-                                                        <input type="text" placeholder="Host Name" name="db_hname" class="form-control">
-                                                    </div>
-                                                </div>
+                                                <p class="text-center">The installer uses the database configured in the server environment. It must be empty.</p>
                                             </div>
-                
+
                                             <!--Third tab-->
 
                 <?php error_reporting(0)?>
@@ -428,35 +340,10 @@
 							}
 						}
 					},
-					db_name: {
-						validators: {
-							notEmpty: {
-								message: 'This Field is required and cannot be empty'
-							}
-						}
-					},
-					db_uname: {
-						validators: {
-							notEmpty: {
-								message: 'This Field is required and cannot be empty'
-							}
-						}
-					},
-					/*db_password: {
-						validators: {
-							notEmpty: {
-								message: 'This Field is required and cannot be empty'
-							}
-						}
-					},*/
-					db_hname: {
-						validators: {
-							notEmpty: {
-								message: 'This Field is required and cannot be empty'
-							}
-						}
-					},
-					system_name: {
+					admin_confirmation: {
+                        validators: { notEmpty: { message: 'Confirm the configured administrator password.' } }
+                    },
+                    system_name: {
 						validators: {
 							notEmpty: {
 								message: 'This Field is required and cannot be empty'
@@ -509,12 +396,12 @@
 				contentType : false,
 				processData : false,
 				beforeSend: function() {
-					here.addClass('disabled');
+					here.prop('disabled', true);
 					here.html('Installing..'); // change submit button text
 				},
 				success: function(data) {
 					here.fadeIn();
-					here.removeClass('disabled');
+					here.prop('disabled', false);
                     //console.log(data[code]);
 					if(data == 'success'){
 						$.activeitNoty({
@@ -524,7 +411,8 @@
 							container : 'floating',
 							timer : 3000
 						});
-						here.html('Installed!');
+						here.text('Installed!').prop('disabled', true);
+                        $('.previous').prop('disabled', true);
                         $('.rmb').hide('slow');
                         $('.ads').show('slow');
                         /*
@@ -538,12 +426,11 @@
 						$.activeitNoty({
 							type: 'danger',
 							icon : 'fa fa-times',
-							message : 'Installation Failed. Wrong Database Credentials!',
+							message : 'Check the database settings in the server environment.',
 							container : 'floating',
 							timer : 3000
 						});
 						here.html('Install Kandi Inventory');
-						sound('installation_failed');
 					}
                     else if(data == 'purchase_failed'){
 						$.activeitNoty({
@@ -554,7 +441,6 @@
 							timer : 3000
 						});
 						here.html('Install Kandi Inventory');
-						sound('installation_failed');
 					}
                     else {
 						$.activeitNoty({
@@ -565,25 +451,17 @@
 							timer : 3000
 						});
 						here.html('Install Kandi Inventory');
-						//sound('installation_failed');
 					}
 				},
 				error: function(e) {
-					console.log(e)
+					here.prop('disabled', false).text('Install Kandi Inventory');
+                    $.activeitNoty({
+                        type: 'danger',
+                        message: e.status === 403 ? 'Check the administrator password and installer configuration.' : e.status === 409 ? 'Installation requires an empty database.' : 'Installation failed. Check the server configuration and try again.',
+                        container: 'floating',
+                        timer: 5000
+                    });
 				}
 			});
 		});
-	
-		function sound(type){
-			var audio = $('#set_audio');
-			document.getElementById('set_audio').src = '<?php echo base_url(); ?>uploads/audio/'+type+'.mp3';
-			document.getElementById('set_audio').volume = 1;
-			document.getElementById('set_audio').play();
-		} 
-		
     </script>
-
-    <audio style='display:none;' id='set_audio' >
-	  <source type="audio/mpeg">
-	</audio>
-	

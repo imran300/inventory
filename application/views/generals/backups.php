@@ -2,7 +2,7 @@
 	<div class="col-sm-12">
 		<section class="panel">
 			<header class="panel-heading">
-			BACKUPS |  <a href='<?=base_url('Generals/create_backup')?>' data-toggle='modal' class='btn btn-info'>
+			BACKUPS |  <a href='<?=site_url('Generals/create_backup')?>' class='btn btn-info'>
 					Add New <i class="fa fa-plus"></i>
 				</a>
 
@@ -22,13 +22,12 @@
 							</tr>
 							</thead>
 							<tbody id="tblbody">
-							<?php foreach ($bkups as $bk):
-								$data['info'] = get_file_info('./backups/' . $bk); ?>
+							<?php foreach ($bkups as $bk => $modified): ?>
 								<tr>
-									<td><?= date("F j, Y H:i:s", $data['info']['date']); ?></td>
-									<td><?= $bk; ?></td>
+									<td><?= date("F j, Y H:i:s", $modified); ?></td>
+									<td><?= html_escape($bk) ?></td>
 									<td align="center">
-										<a href="<?php echo base_url(); ?>Admin/download/?backup=<?php echo $bk; ?>"
+										<a href="<?= site_url('Generals/download') ?>?backup=<?= rawurlencode($bk) ?>"
 										   class="btn btn-primary" title="Download">
 											<li class="fa fa-download"></li>
 											Download</a>

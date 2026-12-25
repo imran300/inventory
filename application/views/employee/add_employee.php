@@ -71,7 +71,7 @@
 
                     </div>
 
-                <?php form_close();?>
+                <?= form_close();?>
 
             </div>
         </section>

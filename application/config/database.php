@@ -64,10 +64,10 @@ $query_builder = TRUE;
 
 $db['default'] = array(
 	'dsn'	=> '',
-	'hostname' => 'localhost',
-	'username' => 'root',
-	'password' => 'root',
-	'database' => 'inventory',
+	'hostname' => getenv('INVENTORY_DB_HOST'),
+	'username' => getenv('INVENTORY_DB_USER'),
+	'password' => getenv('INVENTORY_DB_PASSWORD'),
+	'database' => getenv('INVENTORY_DB_NAME'),
 	'dbdriver' => 'mysqli',
 	'dbprefix' => '',
 	'pconnect' => FALSE,

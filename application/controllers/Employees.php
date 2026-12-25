@@ -45,50 +45,39 @@ class Employees extends MY_Controller
         $this->footer();
     }
 
+    private function employeePicture($default)
+    {
+        $file = isset($_FILES['file_picture']) ? $_FILES['file_picture'] : null;
+        if (!$file || $file['error'] === UPLOAD_ERR_NO_FILE) {
+            return $default;
+        }
+        if ($file['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])) {
+            show_error('Image upload failed.', 400);
+        }
+        $types = array('jpg' => IMAGETYPE_JPEG, 'jpeg' => IMAGETYPE_JPEG, 'gif' => IMAGETYPE_GIF, 'png' => IMAGETYPE_PNG);
+        $extension = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
+        $image = @getimagesize($file['tmp_name']);
+        if (!$image || !isset($types[$extension]) || $image[2] !== $types[$extension]) {
+            show_error('Invalid image upload.', 400);
+        }
+        $path = 'uploads/images/' . bin2hex(random_bytes(16)) . '.' . $extension;
+        if (!move_uploaded_file($file['tmp_name'], FCPATH . $path)) {
+            show_error('Image storage failed.', 500);
+        }
+        return $path;
+    }
+
     // Adding new employees
     public function insert_employee()
     {
-        $group_id = $this->session->userdata("group_id");
-        if ($group_id != 1) {
-            $Page = $this->General->check_url_permission_single();
+        if ($this->input->method() !== 'post') {
+            show_error('POST required.', 405);
         }
-        $uploaddir = "uploads/images/";
-        if ($_FILES['file_picture']['name'] != '') {
-
-            $data_upload = $uploaddir . basename($_FILES['file_picture']['name']);
-            $imageFileType = strtolower(pathinfo($data_upload, PATHINFO_EXTENSION));
-            // Allow certain file formats
-            if (
-                $imageFileType != "jpg" && $imageFileType != "png" && $imageFileType != "jpeg"
-                && $imageFileType != "gif"
-            ) {
-                $this->session->set_flashdata('msg', '<div class="alert alert-warning alert-dismissable">
-   <button type="button" class="close" data-dismiss="alert"
-      aria-hidden="true">
-      &times;
-   </button>
-   <span>Sorry, only JPG, JPEG, PNG & GIF files are allowed.</span>
-</div>');
-                //echo "Sorry, only JPG, JPEG, PNG & GIF files are allowed.";
-                $uploadOk = 0;
-                redirect(base_url() . 'index.php/employees/add_employee');
-            }
-
-            if (move_uploaded_file($_FILES['file_picture']['tmp_name'], $data_upload)) {
-
-                $picture = $data_upload;
-            } else {
-                $picture = '';
-            }
-        } else {
-
-            $picture = 'uploads/images/no_avatar.jpg';
+        if ($this->session->userdata('group_id') != 1) {
+            $this->General->check_url_permission_single();
         }
-
-
         $this->load->library('form_validation');
-        extract($_POST);
-        $this->form_validation->set_rules('EMP_NAME', 'Employee Name', 'trim|required|min_length[5]|max_length[12]');
+        $this->form_validation->set_rules('emp_name', 'Employee Name', 'trim|required|min_length[5]|max_length[12]');
         if ($this->form_validation->run() == FALSE) {
             $this->session->set_flashdata('error', 'Invalid Input');
             redirect(base_url() . 'index.php/Employees/add_employee');
@@ -100,15 +89,16 @@ class Employees extends MY_Controller
                 $Maxtype = $record->EMP_ID;
             }
             $EMP_ID = $Maxtype + 1;
+            $picture = $this->employeePicture('uploads/images/no_avatar.jpg');
             $user_id = $this->session->userdata('user_id');
             $data = array(
                 'EMP_ID' => $EMP_ID,
-                'EMP_NAME' =>  $this->security->xss_clean($emp_name),
-                'EMP_EMAIL' =>  $this->security->xss_clean($fname),
-                'EMP_ADDRESS' =>  $this->security->xss_clean($curr_address),
-                'EMP_GENDER' => $per_address,
-                'EMP_PHONE' =>  $this->security->xss_clean($contact_no),
-                'EMP_CELL' =>  $this->security->xss_clean($mobile_no),
+                'EMP_NAME' =>  $this->security->xss_clean($this->input->post('emp_name')),
+                'EMP_EMAIL' =>  $this->security->xss_clean($this->input->post('fname')),
+                'EMP_ADDRESS' =>  $this->security->xss_clean($this->input->post('curr_address')),
+                'EMP_GENDER' => $this->input->post('per_address'),
+                'EMP_PHONE' =>  $this->security->xss_clean($this->input->post('contact_no')),
+                'EMP_CELL' =>  $this->security->xss_clean($this->input->post('mobile_no')),
                 'EMP_DATE' => date('Y-m-d'),
                 'CREATED_DATE' => date('Y-m-d'),
                 'CREATED_USERID' => $user_id
@@ -136,64 +126,34 @@ class Employees extends MY_Controller
     // Updating employee information
     public function update_employee()
     {
-        $group_id = $this->session->userdata("group_id");
-        if ($group_id != 1) {
-            $Page = $this->General->check_url_permission_single();
+        if ($this->input->method() !== 'post') {
+            show_error('POST required.', 405);
         }
-        extract($_POST);
-
-        $uploaddir = "uploads/images/";
-        if ($_FILES['file_picture']['name'] != '') {
-            // exit;
-
-            $data_upload = $uploaddir . basename($_FILES['file_picture']['name']);
-            $imageFileType = strtolower(pathinfo($data_upload, PATHINFO_EXTENSION));
-            //exit;
-            // Allow certain file formats
-            if (
-                $imageFileType != "jpg" && $imageFileType != "png" && $imageFileType != "jpeg"
-                && $imageFileType != "gif"
-            ) {
-                $this->session->set_flashdata('msg', '<div class="alert alert-warning alert-dismissable">
-   <button type="button" class="close" data-dismiss="alert"
-      aria-hidden="true">
-      &times;
-   </button>
-   <span>Sorry, only JPG, JPEG, PNG & GIF files are allowed.</span>
-</div>');
-                //echo "Sorry, only JPG, JPEG, PNG & GIF files are allowed.";
-                $uploadOk = 0;
-                redirect(base_url() . 'index.php/employees/add_employee');
-            }
-            if (move_uploaded_file($_FILES['file_picture']['tmp_name'], $data_upload)) {
-
-                $picture = $data_upload;
-            } else {
-                $picture = '';
-            }
-        } else {
-
-            $picture = '';
+        if ($this->session->userdata('group_id') != 1) {
+            $this->General->check_url_permission_single();
         }
-
+        $employeeId = $this->input->post('emp_id');
+        if (!is_string($employeeId) || !ctype_digit($employeeId)
+            || !$this->db->get_where('employee_profile', array('EMP_ID' => $employeeId))->row()) {
+            show_404();
+        }
         $this->load->library('form_validation');
-        extract($_POST);
-        $this->form_validation->set_rules('category_name', 'Category Name', 'trim|required|min_length[5]|max_length[12]');
+        $this->form_validation->set_rules('emp_name', 'Employee Name', 'trim|required|min_length[5]|max_length[12]');
         if ($this->form_validation->run() == FALSE) {
             $this->session->set_flashdata('error', 'Invalid Input');
-            redirect(base_url() . 'index.php/category/list_category');
+            redirect(base_url() . 'index.php/employees/employee_list');
         } else {
 
 
+            $picture = $this->employeePicture('');
             $user_id = $this->session->userdata('user_id');
             $data = array(
-                'EMP_ID' => $EMP_ID,
-                'EMP_NAME' =>  $this->security->xss_clean($emp_name),
-                'EMP_EMAIL' =>  $this->security->xss_clean($emp_email),
-                'EMP_ADDRESS' =>  $this->security->xss_clean($caddress),
-                'EMP_GENDER' => $emp_gender,
-                'EMP_PHONE' =>  $this->security->xss_clean($emp_phone),
-                'EMP_CELL' =>  $this->security->xss_clean($emp_cell),
+                'EMP_NAME' =>  $this->security->xss_clean($this->input->post('emp_name')),
+                'EMP_EMAIL' =>  $this->security->xss_clean($this->input->post('emp_email')),
+                'EMP_ADDRESS' =>  $this->security->xss_clean($this->input->post('caddress')),
+                'EMP_GENDER' => $this->input->post('emp_gender'),
+                'EMP_PHONE' =>  $this->security->xss_clean($this->input->post('emp_phone')),
+                'EMP_CELL' =>  $this->security->xss_clean($this->input->post('emp_cell')),
                 'EMP_DATE' => date('Y-m-d'),
                 'CREATED_DATE' => date('Y-m-d'),
                 'CREATED_USERID' => $user_id
@@ -204,7 +164,7 @@ class Employees extends MY_Controller
                 $data['EMP_PIC'] = $picture;
             }
 
-            $where = array('EMP_ID' => $emp_id);
+            $where = array('EMP_ID' => $employeeId);
             $this->db->update('employee_profile', $data, $where);
             $this->session->set_flashdata('msg', '<div class="alert alert-success alert-dismissable">
    <button type="button" class="close" data-dismiss="alert"
@@ -248,7 +208,10 @@ class Employees extends MY_Controller
         if ($group_id != 1) {
             $Page = $this->General->check_url_permission_single();
         }
-        $data['record'] = $this->General->select_where('employee_profile', array('EMP_ID' => $id));
+        $data['record'] = $this->General->select_where('employee_profile', array('EMP_ID' => $id), 's');
+        if (!$data['record']) {
+            show_404();
+        }
         $this->header();
         $this->load->view('employee/edit_employee', $data);
         $this->footer();

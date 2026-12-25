@@ -36,20 +36,24 @@
 
                             <td class='center'><?= $i ?></td>
 
-                            <td><?= $results->EMP_NAME ?></td>
+                            <td><?= html_escape($results->EMP_NAME) ?></td>
 
-                            <td><?= $results->EMP_EMAIL; ?></td>
+                            <td><?= html_escape($results->EMP_EMAIL) ?></td>
                             <td>
-                                <?php if ($results->EMP_PIC != ''){ ?>
-                                    <img src='<?= base_url() . '/' . $results->EMP_PIC ?>' width='60' height='70'>
-                                <?php } else{?>
-                                <img src='<?= base_url() . '/' . "uploads/images/no_avatar.jpg" ?>' width='60' height='70'></td>
-                            <?php } ?>
+                                <?php
+                                $picture = (string) $results->EMP_PIC;
+                                if (!preg_match('/\Auploads\/images\/[a-z0-9_. -]+\.(?:png|gif|jpe?g)\z/i', $picture)
+                                    || !is_file(FCPATH . $picture)) {
+                                    $picture = 'uploads/images/no_avatar.jpg';
+                                }
+                                ?>
+                                <img src="<?= html_escape(base_url($picture)) ?>" width="60" height="70" alt="">
+                            </td>
 
                             <td>
                                 <?php if ($My_Controller->editPermission == NULL) {
                                     ?>
-                                    <a href='<?= base_url() ?>employees/edit_employee/<?= $results->EMP_ID ?>'
+                                    <a href='<?= site_url('employees/edit_employee/' . (int) $results->EMP_ID) ?>'
                                        data-toggle='modal'
                                        class='btn btn-app' <?php echo $My_Controller->editPermission; ?>><i
                                             class='fa fa-pencil-square-o'></i>
@@ -60,7 +64,7 @@
                                 } ?>
                             </td>
                             <td>
-                                <a href='<?= base_url() ?>employees/employee_detail/<?= $results->EMP_ID ?>'
+                                <a href='<?= base_url() ?>employees/employee_detail/<?= html_escape($results->EMP_ID) ?>'
                                    class='btn btn-app'><i class='fa fa-file-text'></i> Details</a>
                             </td>
                             <?php

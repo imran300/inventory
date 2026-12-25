@@ -254,9 +254,16 @@ WHERE item.item_id=$item_id
     }
 
     /*==== GET EMAIL SETTINGS ====*/
-    public function getEmailSettings()
+    public function getEmailSettings($id = 1)
     {
-        return $this->db->select('*')->from('email_settings')->WHERE('id', 1)->get()->row();
+        $settings = $this->db->select('id, host, port, email, sent_email, sent_title, reply_email, reply_title')
+            ->get_where('email_settings', array('id' => $id))->row();
+        if ($settings) {
+            $variable = (int) $settings->id === 1 ? 'INVENTORY_SMTP_PASSWORD' : 'INVENTORY_SMTP_PASSWORD_' . (int) $settings->id;
+            $password = getenv($variable);
+            $settings->password = $password === false ? '' : $password;
+        }
+        return $settings;
     }
 
     // check stock
@@ -413,7 +420,7 @@ s.category_id")
         $this->db->where('sales_status', "1");
         $this->db->where('sales_date', $today);
         $this->db->group_by("sales_date");
-        $this->db->order_by("sales.sales_no", "DESC");
+        $this->db->order_by("sales.sales_date", "DESC");
         $query = $this->db->get();
         return $query->result();
     }
@@ -428,7 +435,7 @@ s.category_id")
         $this->db->where('sales_status', "1");
         $this->db->limit(5);
         $this->db->group_by("sales_date");
-        $this->db->order_by("sales.sales_no", "DESC");
+        $this->db->order_by("sales.sales_date", "DESC");
         $query = $this->db->get();
 
         return $query->result();
@@ -581,7 +588,7 @@ ORDER BY pc.sales_no DESC ")->result();
             ->from('sales_detail AS s,item AS c')
             ->WHERE('s.item_id = c.item_id')
             ->GROUP_BY('c.item_id')
-            ->ORDER_BY('s.sales_qty', 'DESC')
+            ->ORDER_BY('SUM(s.sales_qty)', 'DESC', false)
             ->LIMIT(5);
         $query = $this->db->get()->result();
         return $query;
@@ -602,8 +609,8 @@ ORDER BY pc.sales_no DESC ")->result();
         $this->db->where("YEAR(ss.`sales_date`) = YEAR(DATE('$date'))");
         $this->db->where('s.sales_no = ss.sales_no');
 
-        $this->db->GROUP_BY('c.item_id');
-        $this->db->ORDER_BY('s.sales_qty', 'DESC');
+        $this->db->GROUP_BY('c.item_id, c.item_name, YEAR(ss.sales_date)', false);
+        $this->db->ORDER_BY('SUM(s.sales_qty)', 'DESC', false);
         $this->db->LIMIT(5);
         $query = $this->db->get()->result();
         return $query;
